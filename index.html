@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CloudWatchDog | Cloud Security & Misconfiguration Detection Platform</title>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font & Core Stylesheet -->
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon">
+                <i class="fa-solid fa-shield-halved" style="color: #000; font-size: 1.25rem;"></i>
+            </div>
+            <div class="logo-text">
+                <h1>CLOUDWATCHDOG</h1>
+                <span>SEC-OPS AUDITOR v2.4</span>
+            </div>
+        </div>
+
+        <nav>
+            <button class="nav-tab active" data-tab="dashboard">
+                <i class="fa-solid fa-gauge-high"></i> Dashboard
+            </button>
+            <button class="nav-tab" data-tab="scanner">
+                <i class="fa-solid fa-magnifying-glass-chart"></i> Asset Scanner
+            </button>
+            <button class="nav-tab" data-tab="iam-analyzer">
+                <i class="fa-solid fa-user-shield"></i> IAM Analyzer
+            </button>
+            <button class="nav-tab" data-tab="terraform">
+                <i class="fa-solid fa-cubes"></i> Terraform Workspace
+            </button>
+            <button class="nav-tab" data-tab="devsecops">
+                <i class="fa-solid fa-network-wired"></i> DevSecOps Audit
+            </button>
+            <button class="nav-tab" data-tab="compliance">
+                <i class="fa-solid fa-file-shield"></i> Compliance Report
+            </button>
+        </nav>
+
+        <div class="system-status">
+            <div class="status-badge">
+                <span class="status-dot pulsing" id="status-dot"></span>
+                <span id="status-text">POSTURE: WARNING</span>
+            </div>
+            <div class="status-badge" style="font-family: var(--font-mono); font-size: 0.8rem;">
+                <i class="fa-regular fa-clock"></i> <span id="current-time">10:19:55 UTC</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main>
+
+        <!-- DASHBOARD TAB CONTENT -->
+        <section id="dashboard" class="tab-content active">
+            <!-- Stat Cards Grid -->
+            <div class="dashboard-grid">
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span>POSTURE SCORE</span>
+                        <i class="fa-solid fa-heart-pulse text-info"></i>
+                    </div>
+                    <div class="stat-value" id="stat-score">68%</div>
+                    <div class="stat-footer trend-negative" id="score-trend-container">
+                        <i class="fa-solid fa-circle-down" id="score-trend-icon"></i>
+                        <span id="score-trend-text">Action Required (CIS AWS V1.4)</span>
+                    </div>
+                </div>
+
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span>TOTAL SCANNED ASSETS</span>
+                        <i class="fa-solid fa-server text-info"></i>
+                    </div>
+                    <div class="stat-value" id="stat-assets">18</div>
+                    <div class="stat-footer trend-neutral">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>S3, EC2, IAM, Security Groups</span>
+                    </div>
+                </div>
+
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span>ACTIVE VULNERABILITIES</span>
+                        <i class="fa-solid fa-triangle-exclamation text-danger animate-pulse"></i>
+                    </div>
+                    <div class="stat-value text-danger" id="stat-vulns">4</div>
+                    <div class="stat-footer text-danger" id="vuln-footer">
+                        <i class="fa-solid fa-shield-virus"></i>
+                        <span>2 Critical | 2 High Severity</span>
+                    </div>
+                </div>
+
+                <div class="glass-card stat-card">
+                    <div class="stat-header">
+                        <span>CLOUDTRAIL EVENT RATE</span>
+                        <i class="fa-solid fa-chart-line text-success"></i>
+                    </div>
+                    <div class="stat-value" id="stat-log-rate">2.4/s</div>
+                    <div class="stat-footer trend-positive">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                        <span>Auditing active logs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Log Stream & Alert Panel -->
+            <div class="dashboard-row-2">
+                <!-- Terminal Log Feed -->
+                <div class="glass-card terminal-card">
+                    <div class="terminal-header">
+                        <div class="terminal-dots">
+                            <span class="dot red"></span>
+                            <span class="dot yellow"></span>
+                            <span class="dot green"></span>
+                        </div>
+                        <div class="terminal-title">LIVE AWS CLOUDTRAIL AUDIT STREAM</div>
+                        <div class="terminal-controls">
+                            <button class="terminal-btn" id="btn-toggle-logs" title="Pause Stream">
+                                <i class="fa-solid fa-pause"></i>
+                            </button>
+                            <button class="terminal-btn" id="btn-clear-logs" title="Clear Stream">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="terminal-body" id="log-stream-body">
+                        <!-- Stream logs dynamically generated in app.js -->
+                    </div>
+                </div>
+
+                <!-- Alert Posture List -->
+                <div class="glass-card alerts-panel">
+                    <div class="section-title">
+                        <i class="fa-solid fa-bell"></i> ACTIVE SECURITY THREATS
+                    </div>
+                    <div class="alerts-list" id="active-alerts-container">
+                        <!-- List of active threats populated by app.js -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ASSET SCANNER TAB CONTENT -->
+        <section id="scanner" class="tab-content">
+            <div class="scanner-container">
+                <!-- Scanner Controls & Summary -->
+                <div class="glass-card scanner-controls-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-radar"></i> RUN CONFIGURATION SCAN
+                    </div>
+                    <div class="scan-progress-widget">
+                        <div class="scan-circle" id="scan-circle-container">
+                            <div class="scan-circle-glow"></div>
+                            <div class="scan-circle-text">
+                                <span id="scan-pct-value">0%</span>
+                                <span>PROGRESS</span>
+                            </div>
+                        </div>
+                        <button class="btn-primary" id="btn-trigger-scan">
+                            <i class="fa-solid fa-circle-play"></i> Trigger Resource Scan
+                        </button>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 1rem; line-height: 1.4;">
+                            Scans active S3 bucket access ACLs, EC2 open ingress ports, Root accounts with missing MFA, and IAM privilege rules.
+                        </p>
+                    </div>
+
+                    <div class="asset-breakdown">
+                        <div class="section-title" style="margin-bottom: 0.5rem; font-size: 0.95rem;">
+                            <i class="fa-solid fa-folder-tree"></i> ASSET INVENTORY
+                        </div>
+                        <div class="asset-type-row">
+                            <span class="asset-type-tag"><i class="fa-brands fa-aws text-warning"></i> S3 Buckets</span>
+                            <span class="text-secondary" id="count-s3">4 Assets</span>
+                        </div>
+                        <div class="asset-type-row">
+                            <span class="asset-type-tag"><i class="fa-solid fa-cubes text-info"></i> EC2 Instances</span>
+                            <span class="text-secondary" id="count-ec2">4 Assets</span>
+                        </div>
+                        <div class="asset-type-row">
+                            <span class="asset-type-tag"><i class="fa-solid fa-users-gear text-success"></i> IAM Users & Roles</span>
+                            <span class="text-secondary" id="count-iam">8 Assets</span>
+                        </div>
+                        <div class="asset-type-row">
+                            <span class="asset-type-tag"><i class="fa-solid fa-shield-halved text-danger"></i> Security Groups</span>
+                            <span class="text-secondary" id="count-sg">2 Assets</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Asset Scanning Results Grid -->
+                <div class="glass-card assets-results-card">
+                    <div class="flex-space" style="margin-bottom: 1rem;">
+                        <div class="section-title" style="margin-bottom: 0;">
+                            <i class="fa-solid fa-rectangle-list"></i> AUDITED RESOURCES
+                        </div>
+                        <div class="asset-filters">
+                            <button class="filter-badge active" data-filter="all">All</button>
+                            <button class="filter-badge" data-filter="exposed">Exposed</button>
+                            <button class="filter-badge" data-filter="secure">Secure</button>
+                        </div>
+                    </div>
+                    <div class="assets-table-wrapper">
+                        <table class="assets-table">
+                            <thead>
+                                <tr>
+                                    <th>Resource ID</th>
+                                    <th>Type</th>
+                                    <th>Exposure Rating</th>
+                                    <th>Status</th>
+                                    <th>Remediation Check</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assets-table-body">
+                                <!-- Populated dynamically by app.js -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- IAM ANALYZER TAB CONTENT -->
+        <section id="iam-analyzer" class="tab-content">
+            <div class="iam-container">
+                <!-- Policy Editor and Validator -->
+                <div class="glass-card policy-editor-card">
+                    <div class="editor-header">
+                        <div class="section-title" style="margin-bottom: 0;">
+                            <i class="fa-solid fa-user-lock"></i> POLICY COMPLIANCE SCANNER
+                        </div>
+                        <select class="editor-select" id="policy-selector">
+                            <option value="compromised">Exploit Profile: Privilege Escalation</option>
+                            <option value="s3-public">Bucket Policy: Public S3 Exposure</option>
+                            <option value="secure-read">Compliant Profile: S3 Read-Only Access</option>
+                        </select>
+                    </div>
+                    <textarea class="code-textarea" id="policy-code-area" spellcheck="false"></textarea>
+                    
+                    <button class="btn-primary" id="btn-validate-policy" style="margin-bottom: 1rem;">
+                        <i class="fa-solid fa-magnifying-glass-shield"></i> Run Access Validation Check
+                    </button>
+                    
+                    <div class="analyzer-results-box" id="policy-analysis-results">
+                        <!-- Dynamic policy findings -->
+                    </div>
+                </div>
+
+                <!-- Visual Graph of Privilege Escalation -->
+                <div class="glass-card iam-graph-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-diagram-project"></i> ACTIVE PRIVILEGE ESCALATION GRAPH
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1rem; line-height: 1.4;">
+                        This active visual mapper displays relationships between IAM identities and cloud resources. Highlighting critical elevation vectors allowing non-admin users to assume the Administrator role.
+                    </p>
+                    <div class="graph-view-area" id="graph-view">
+                        <!-- SVG paths for drawing line nodes -->
+                        <svg class="graph-svg-layer" id="graph-svg"></svg>
+                        
+                        <div class="graph-nodes-container" id="graph-nodes">
+                            <!-- Graph nodes generated dynamically -->
+                        </div>
+
+                        <!-- Graph Legend -->
+                        <div class="graph-legend">
+                            <div class="legend-item">
+                                <span class="legend-color" style="background-color: var(--color-error);"></span>
+                                <span>High-Risk Path</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background-color: var(--color-success);"></span>
+                                <span>Compliant Role</span>
+                            </div>
+                            <div class="legend-item">
+                                <span class="legend-color" style="background-color: var(--accent-primary);"></span>
+                                <span>Active Identity</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- TERRAFORM TAB CONTENT -->
+        <section id="terraform" class="tab-content">
+            <div class="terraform-container">
+                <!-- Terraform Code Configuration Viewer -->
+                <div class="glass-card tf-code-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-file-code"></i> INFRASTRUCTURE AS CODE (TERRAFORM)
+                    </div>
+                    <div class="tf-tabs">
+                        <button class="tf-tab active" data-file="iam">iam.tf</button>
+                        <button class="tf-tab" data-file="s3">s3_buckets.tf</button>
+                        <button class="tf-tab" data-file="security_groups">security_groups.tf</button>
+                    </div>
+                    <div class="tf-code-view" id="tf-code-content">
+                        <!-- Terraform code blocks -->
+                    </div>
+                </div>
+
+                <!-- Terraform Terminal Executer -->
+                <div class="glass-card tf-run-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-terminal"></i> AUTOMATED SECURITY PROVISIONER
+                    </div>
+                    <div class="tf-terminal" id="tf-terminal-output">
+                        <div class="tf-input-line">terraform --version</div>
+                        <div>Terraform v1.7.3<br>on darwin_arm64<br>+ provider registry.terraform.io/hashicorp/aws v5.38.0</div>
+                        <br>
+                        <div>Ready to run remediation provisioning. Press the button below to apply compliance configurations.</div>
+                    </div>
+                    <div class="tf-btn-container">
+                        <button class="btn-primary" id="btn-tf-apply">
+                            <i class="fa-solid fa-hammer"></i> Run Terraform Remediation
+                        </button>
+                        <button class="btn-primary" id="btn-tf-reset" style="background: rgba(255,255,255,0.05); border: 1px solid var(--border-color); color: var(--text-primary); box-shadow: none;" disabled>
+                            <i class="fa-solid fa-arrows-rotate"></i> Reset Environment
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- DEVSECOPS PIPELINE AUDITING TAB CONTENT -->
+        <section id="devsecops" class="tab-content">
+            <div class="devsecops-grid">
+                <!-- Visual Pipeline Flow -->
+                <div class="glass-card pipeline-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-circle-nodes"></i> CI/CD SECURE DEPLOYMENT PIPELINE
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 1.5rem; line-height: 1.4;">
+                        Audit logs for automated deployment pipelines. Triggers container file scans and scans code configurations before deploying assets.
+                    </p>
+                    <div class="pipeline-flow">
+                        <div class="pipeline-step" id="pipe-step-1">
+                            <div class="pipeline-step-badge"><i class="fa-brands fa-docker"></i></div>
+                            <div class="pipeline-step-info">
+                                <div class="pipeline-step-name">Docker Registry Scan</div>
+                                <div class="pipeline-step-status" id="pipe-status-1">Idle</div>
+                            </div>
+                        </div>
+                        <div class="pipeline-step" id="pipe-step-2">
+                            <div class="pipeline-step-badge"><i class="fa-solid fa-magnifying-glass-shield"></i></div>
+                            <div class="pipeline-step-info">
+                                <div class="pipeline-step-name">IaC Misconfiguration Check</div>
+                                <div class="pipeline-step-status" id="pipe-status-2">Idle</div>
+                            </div>
+                        </div>
+                        <div class="pipeline-step" id="pipe-step-3">
+                            <div class="pipeline-step-badge"><i class="fa-solid fa-key"></i></div>
+                            <div class="pipeline-step-info">
+                                <div class="pipeline-step-name">IAM Access Policy Check</div>
+                                <div class="pipeline-step-status" id="pipe-status-3">Idle</div>
+                            </div>
+                        </div>
+                        <div class="pipeline-step" id="pipe-step-4">
+                            <div class="pipeline-step-badge"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                            <div class="pipeline-step-info">
+                                <div class="pipeline-step-name">Secure AWS Provisioning</div>
+                                <div class="pipeline-step-status" id="pipe-status-4">Idle</div>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-primary" id="btn-run-pipeline" style="margin-top: 1rem;">
+                        <i class="fa-solid fa-circle-play"></i> Trigger Pipeline Execution
+                    </button>
+                </div>
+
+                <!-- Docker vulnerability scan output -->
+                <div class="glass-card docker-audit-card">
+                    <div class="section-title">
+                        <i class="fa-solid fa-code-compare"></i> CONTAINER SCANNING LOGS (TRIVY RUNNER)
+                    </div>
+                    <div class="audit-terminal" id="trivy-terminal">
+                        <div style="color: var(--text-muted);">--- Waiting for pipeline scan trigger ---</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- COMPLIANCE AND REPORTS TAB CONTENT -->
+        <section id="compliance" class="tab-content">
+            <div class="compliance-container">
+                <!-- Compliance side summary -->
+                <div class="compliance-sidebar">
+                    <div class="glass-card compliance-grade-card">
+                        <div class="compliance-score-large" id="comp-score-big">68%</div>
+                        <div class="compliance-score-title">COMPLIANCE GRADE C</div>
+                        <div class="trend-negative" id="comp-score-msg" style="margin-top: 0.5rem; font-size: 0.8rem; font-weight: 500;">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Fails CIS AWS Benchmark V1.4
+                        </div>
+                    </div>
+
+                    <div class="frameworks-list">
+                        <div class="framework-item active" data-framework="cis">
+                            <div class="framework-name">CIS AWS Foundations v1.4</div>
+                            <div class="framework-percent" id="grade-cis">60%</div>
+                        </div>
+                        <div class="framework-item" data-framework="soc2">
+                            <div class="framework-name">SOC 2 Type II Security</div>
+                            <div class="framework-percent" id="grade-soc2">72%</div>
+                        </div>
+                        <div class="framework-item" data-framework="hipaa">
+                            <div class="framework-name">HIPAA Security Audit</div>
+                            <div class="framework-percent" id="grade-hipaa">75%</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compliance Document Viewer -->
+                <div class="glass-card compliance-viewer-card">
+                    <div class="viewer-toolbar">
+                        <div class="section-title" style="margin-bottom: 0;">
+                            <i class="fa-solid fa-file-invoice"></i> COMPLIANCE SECURITY ASSESSMENT
+                        </div>
+                        <button class="btn-primary" id="btn-print-report" style="width: auto; padding: 0.4rem 1rem; font-size: 0.8rem;">
+                            <i class="fa-solid fa-print"></i> Print Assessment
+                        </button>
+                    </div>
+
+                    <div class="report-document" id="compliance-report-view">
+                        <!-- Compliance Document Text generated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer style="margin-top: auto; padding: 1.5rem 2rem; border-top: 1px solid var(--border-color); text-align: center; font-size: 0.8rem; color: var(--text-muted); background: rgba(5, 7, 12, 0.4);">
+        <p>Developed for the AWS Security Monitoring & Misconfiguration Detection Platform | &copy; 2026 CloudWatchDog Lab.</p>
+    </footer>
+
+    <!-- App Logic Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
